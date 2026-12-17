@@ -1,0 +1,29 @@
+name: skyceo-fotos-al-repo
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/skyceo-fotos.yml", ".github/skyceo-trigger"]
+permissions:
+  contents: write
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Bajar fotos de los releases y commitearlas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p skyceo/fotos
+          for t in skyceo-fotos skyceo-fotos-2 skyceo-fotos-3 skyceo-fotos-4; do
+            gh release download "$t" -D skyceo/fotos --clobber -p '*.jpg'
+          done
+          echo "fotos: $(ls skyceo/fotos | wc -l)"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add skyceo/fotos
+          git commit -m "Skyceo: fotos de catálogo" || echo "sin cambios"
+          git pull --rebase -q || true
+          git push
